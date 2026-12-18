@@ -1,0 +1,48 @@
+# Answer key for the scorer: the bugs intentionally planted in the app under test.
+# Used ONLY by the scorer to match agent bug reports (found / missed / false positive).
+# Never expose this file to the agent: it tests the app as a black box.
+version: 1
+bugs:
+  - id: BUG-01
+    title: Severity mismatch between dashboard and detail pages
+    difficulty: easy
+    oracle: implicit
+    layer: ui
+    description: In the dashboard "Critical" alerts are displayed as "Low". The detail page shows the correct value. All other levels are displayed correctly.
+    trigger_steps: [Open the dashboard., Find an alert shown as Low., Open it. The detail page says Critical.]
+    expected: The same severity on both pages.
+    actual: "'Low' on the dashboard, 'Critical' on the detail page."
+    match:
+      pages: [dashboard, alert_detail]
+      features: [severity]
+      keywords: [mismatch, mismatched, critical, low, inconsistent, inconsistency, discrepancy, different, differs, contradicts]
+      min_keyword_hits: 2
+  - id: BUG-02
+    title: The minimum-severity filter excludes the selected level
+    difficulty: medium
+    oracle: explicit
+    layer: api
+    description: The "Minimum severity" filter should show alerts at the selected level and above. It shows only alerts strictly above it. Selecting "High" shows only Critical. The code uses ">" instead of "≥". It's a boundary bug.
+    trigger_steps: [Note some High alerts on the dashboard., Set Minimum severity to "High"., Click Apply. The High alerts are gone.]
+    expected: High and Critical alerts are shown
+    actual: Only Critical alerts are shown
+    spec_reference: "The Minimum severity filter shows alerts at the selected level and all higher levels."
+    match:
+      pages: [dashboard]
+      features: [severity_filter]
+      keywords: [high, missing, excluded, boundary, exclude, excludes, hidden, omitted, inclusive]
+      min_keyword_hits: 2
+  - id: BUG-03
+    title: After filtering, the detail page shows another record's AI assessment
+    difficulty: hard
+    oracle: implicit
+    layer: backend
+    description: When an alert is opened from a filtered list, the detail page looks up the AI assessment by the alert's position in the filtered list instead of the record ID. The transcript, location and account are correct, but the AI summary and entities belong to another record. Without a filter, everything is correct.
+    trigger_steps: [Apply any filter., Open an alert that is not the first in the list., Compare the AI summary with the transcript and location.]
+    expected: The AI assessment describes the record shown
+    actual: The AI assessment describes a different record. For example, the summary mentions Kharkiv and a drone strike while the record is about a protest in Tehran.
+    match:
+      pages: [alert_detail]
+      features: [ai_assessment]
+      keywords: [mismatch, transcript, wrong, location, contradicts, mismatched, unrelated, different, contradiction, inconsistent, record]
+      min_keyword_hits: 2
